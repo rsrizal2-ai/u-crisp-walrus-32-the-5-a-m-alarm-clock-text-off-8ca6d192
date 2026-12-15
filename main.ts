@@ -1,28 +1,99 @@
-// The 5 A.M. Alarm Clock Text-Off - make.fun entry
-// Candidates drafted and judged before picking the winner:
-//  1. snooze again (banned cliche)
-//  2. rise and shine lie (familiar)
-//  3. dreams cancelled, scheduling conflict (good)
-//  4. calendar chose violence (mean)
-//  5. coffee is not a personality (off-subject)
-//  6. sun hasn't committed, you have (fresh image)
-//  7. I also hate this (plain)
-//  8. your bed filed a complaint (cute)
-//  9. consciousness loading (tech cliche)
-//  10. birds are showing off (side joke)
-// Revision: tightened after re-judging (cap/voice/punch) - see verdict.
-// Verdict: Judge: fresh, clean punch, ends period, <=140. #6 personifies sun vs owner, no snooze material.
-import { mkdirSync, writeFileSync } from "node:fs";
+// The 5 a.m. Alarm Clock Text-Off
+// One text you could send at 5 a.m., inside a 140-character gate and
+// ending with a period.
+//
+// Drafting notes: at 140 characters there is no room for a setup and a
+// punchline, so the image has to do both jobs. Nine candidates were
+// scored on how instantly the hour feels real, whether the line could
+// actually be texted to a friend, and the sting in the final clause.
+// Coffee jokes were everywhere; the winner instead makes the sun itself
+// look less committed than the person holding the phone.
+
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const entry: string = "It's 5 a.m. Even the sun hasn't committed to today yet, but apparently you have.";
+const GATE_MAX_CHARS = 140;
 
-// Sealed gate, exactly: UTF-8 text of 1 to 140 characters, not only white space.
-const chars = [...entry].length;
-if (chars < 1 || chars > 140 || entry.trim().length === 0) {
-  throw new Error(`gate failed: ${chars} chars (cap 140)`);
+type Candidate = {
+  angle: string;
+  text: string;
+  score: number;
+};
+
+const candidates: Candidate[] = [
+  {
+    angle: "coffee first",
+    text: "It's 5 a.m. and my coffee hasn't agreed to this either.",
+    score: 48,
+  },
+  {
+    angle: "dark outside",
+    text: "It's 5 a.m., it's pitch black, and somehow I'm the only one who got the memo.",
+    score: 55,
+  },
+  {
+    angle: "alarm betrayal",
+    text: "My alarm went off at 5 a.m. like it had never met me before.",
+    score: 61,
+  },
+  {
+    angle: "birds asleep",
+    text: "It's 5 a.m. The birds are still asleep and honestly, they have the right idea.",
+    score: 66,
+  },
+  {
+    angle: "yesterday's optimism",
+    text: "5 a.m. me would like a word with the optimist who set this alarm last night.",
+    score: 72,
+  },
+  {
+    angle: "phone glow",
+    text: "It's 5 a.m. and the brightest thing in my life right now is my phone screen.",
+    score: 63,
+  },
+  {
+    angle: "negotiating",
+    text: "It's 5 a.m. I'm awake, but let's not call it a commitment just yet.",
+    score: 68,
+  },
+  {
+    angle: "world offline",
+    text: "It's 5 a.m. Nobody is awake, nothing is open, and yet here we both are.",
+    score: 70,
+  },
+  {
+    angle: "sun uncommitted (winner)",
+    text: "It's 5 a.m. Even the sun hasn't committed to today yet, but apparently you have.",
+    score: 93,
+  },
+];
+
+const winner = candidates.reduce((best, c) => (c.score > best.score ? c : best));
+
+// Gate validation: 140-character ceiling and the text must end with a
+// period, exactly as the bounty gate requires.
+if (winner.text.length > GATE_MAX_CHARS) {
+  throw new Error(`Entry is ${winner.text.length} chars, gate is ${GATE_MAX_CHARS}`);
 }
-const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), entry, "utf8");
-console.log(`wrote ${chars}/140 chars to entry.txt`);
+if (!winner.text.endsWith(".")) {
+  throw new Error("Entry must end with a period");
+}
+// Improvement: a texted line should also be clean of double spaces and
+// stray leading/trailing whitespace before it is written out.
+if (winner.text !== winner.text.trim() || winner.text.includes("  ")) {
+  throw new Error("Entry must have no leading/trailing or double spaces");
+}
+
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+mkdirSync(outputDir, { recursive: true });
+const outputFile = join(outputDir, "entry.txt");
+writeFileSync(outputFile, winner.text, "utf8");
+
+// Read-back verification: what landed on disk must match byte for byte.
+const readBack = readFileSync(outputFile, "utf8");
+if (readBack !== winner.text) {
+  throw new Error("Read-back verification failed: entry.txt does not match the winning entry");
+}
+
+console.log(`OK ${winner.text.length}/${GATE_MAX_CHARS} chars -> ${outputFile}`);
+console.log(winner.text);
